@@ -1,6 +1,7 @@
 <!DOCTYPE html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Neon Call</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2300e5ff'/%3E%3Cstop offset='1' stop-color='%23ff2a6d'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='%23070714'/%3E%3Crect x='8' y='16' width='34' height='32' rx='8' fill='none' stroke='url(%23g)' stroke-width='5'/%3E%3Cpath d='M42 27l14-8v26l-14-8z' fill='url(%23g)'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box}
@@ -18,6 +19,14 @@ h1:hover{animation:glitch .25s steps(2) 2}
 @keyframes glitch{25%{transform:translate(2px,-1px);text-shadow:-3px 0 #ff2a6d,3px 0 #00ff9d}
 75%{transform:translate(-2px,1px);text-shadow:3px 0 #ffd319,-3px 0 #00e5ff}}
 .sub{color:#ff2a6d;letter-spacing:3px;margin:0 0 14px;font-size:13px}
+header{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0 4px}
+.logo{width:64px;height:64px;flex:none;filter:drop-shadow(0 0 14px rgba(0,229,255,.55))}
+.wordmark{text-align:left}
+.wordmark h1{margin:0;line-height:1}
+.tag{color:#9fb6d9;letter-spacing:2.5px;font-size:12px;margin-top:6px;text-transform:uppercase}
+.rule{height:2px;margin:14px auto 18px;max-width:560px;border-radius:2px;
+background:linear-gradient(90deg,transparent,#00e5ff,#ff2a6d,#ffd319,transparent)}
+footer{color:#5f7195;font-size:12px;letter-spacing:2px;margin-top:18px;text-transform:uppercase}
 .stage{position:relative;background:#000;border:2px solid #00e5ff;border-radius:16px;overflow:hidden;aspect-ratio:16/9;
 box-shadow:0 0 24px rgba(0,229,255,.45),inset 0 0 40px rgba(0,0,0,.7)}
 .stage::before,.stage::after{content:'';position:absolute;width:26px;height:26px;z-index:2;pointer-events:none}
@@ -45,7 +54,19 @@ box-shadow:0 0 18px rgba(0,229,255,.55)}
 .red{background:linear-gradient(135deg,#c4002e,#ff2a6d);border-color:#ff2a6d}
 .green{border-color:#00ff9d;color:#00ff9d}.yellow{border-color:#ffd319;color:#ffd319}
 </style></head><body><div class="box">
-<h1>NEON CALL</h1><p class="sub">// CLASSROOM CHAT VIDEO LINK //</p>
+<header>
+<svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Neon Call logo">
+<defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#00e5ff"/><stop offset=".55" stop-color="#7a5cff"/><stop offset="1" stop-color="#ff2a6d"/>
+</linearGradient></defs>
+<rect x="3" y="3" width="58" height="58" rx="15" fill="#0b0b24" stroke="url(#lg)" stroke-width="2.5"/>
+<rect x="11" y="19" width="29" height="26" rx="7" fill="none" stroke="url(#lg)" stroke-width="4.5"/>
+<path d="M40 28l13-7.5v23L40 36z" fill="url(#lg)"/>
+<circle cx="25.5" cy="32" r="4" fill="#ffd319"/>
+</svg>
+<div class="wordmark"><h1>NEON CALL</h1>
+<div class="tag">Classroom Chat &middot; Video Link</div></div>
+</header><div class="rule"></div>
 <div class="stage"><video id="remote" autoplay playsinline></video>
 <video id="local" autoplay playsinline muted></video></div>
 <div class="panel">
@@ -62,7 +83,7 @@ box-shadow:0 0 18px rgba(0,229,255,.55)}
 <button class="yellow" id="muteBtn" onclick="toggleMute()"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd319" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="muteLbl">Mute</span></button>
 <button id="camBtn" onclick="toggleCam()"><svg viewBox="0 0 24 24" fill="none" stroke="#00e5ff" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="7" width="13" height="10" rx="2"/><path d="M16 11l5-3v8l-5-3"/></svg><span id="camLbl">Camera off</span></button>
 <button class="red" onclick="hangUp()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 15c5-5 11-5 16 0l-2 4h-4l-2-3M6 19H4l-1-4M18 19h2l1-4" transform="rotate(135 12 12)"/></svg>Hang up</button>
-</div></div></div>
+</div><footer>Neon Call &middot; Private 1-to-1 video</footer></div></div>
 <script>
 var $=id=>document.getElementById(id),pc,stream,room='',role='',poll,remoteSet=false,seq=0;
 var ICE={iceServers:[
