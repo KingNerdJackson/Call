@@ -1,0 +1,119 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Call</title>
+<style>
+body{margin:0;font-family:sans-serif;background:#070714;color:#fff;text-align:center}
+h1{color:#00e5ff} .box{max-width:900px;margin:auto;padding:12px}
+.stage{position:relative;background:#000;border:2px solid #00e5ff;border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+#remote{width:100%;height:100%;object-fit:cover}
+#local{position:absolute;right:10px;bottom:10px;width:24%;border:2px solid #ff2a6d;border-radius:10px;transform:scaleX(-1)}
+input,button{padding:12px;margin:5px;border-radius:10px;border:1px solid #444;font-size:16px}
+input{background:#111128;color:#fff;width:min(92%,520px)}
+button{background:#17173a;color:#fff;font-weight:bold;cursor:pointer}
+.blue{background:#0077ff}.pink{background:#ff2a6d}.red{background:#c4002e}
+#status{color:#ffd319;font-weight:bold;min-height:24px}
+#code{font-size:32px;letter-spacing:7px;color:#00ff9d;font-weight:bold}
+</style></head><body><div class="box">
+<h1>NEON CALL</h1>
+<div class="stage"><video id="remote" autoplay playsinline></video>
+<video id="local" autoplay playsinline muted></video></div>
+<p id="status">Start a call or join with a code.</p><div id="code"></div>
+<div id="setup">
+<input id="signal" placeholder="Apps Script /exec link (one-time setup)"><br>
+<button class="blue" onclick="startCall()">Start a call</button><br>
+<input id="joinCode" maxlength="6" placeholder="Friend's 6-character code"
+ style="text-transform:uppercase;text-align:center"><br>
+<button class="pink" onclick="joinCall()">Join call</button>
+</div>
+<div id="controls" style="display:none">
+<button onclick="copyInvite()">Copy invite link</button>
+<button id="muteBtn" onclick="toggleMute()">Mute</button>
+<button id="camBtn" onclick="toggleCam()">Camera off</button>
+<button class="red" onclick="hangUp()">Hang up</button>
+</div></div>
+<script>
+var $=id=>document.getElementById(id),pc,stream,room='',role='',poll,remoteSet=false,seq=0;
+var ICE={iceServers:[
+{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},
+{urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
+{urls:'turn:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'},
+{urls:'turns:openrelay.metered.ca:443',username:'openrelayproject',credential:'openrelayproject'}]};
+function say(t){$('status').textContent=t}
+function sig(){return $('signal').value.trim().replace(/\?.*$/,'')}
+function okSig(){return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(sig())}
+function post(o){var f=new FormData();for(var k in o)f.append(k,o[k]);
+ return fetch(sig(),{method:'POST',mode:'no-cors',body:f}).catch(()=>{})}
+function getState(){return new Promise(res=>{
+ var cb='cb'+(++seq),s=document.createElement('script'),done=false;
+ window[cb]=d=>finish(d);s.onerror=()=>finish(null);
+ function finish(d){if(done)return;done=true;delete window[cb];s.remove();res(d)}
+ setTimeout(()=>finish(null),8000);
+ s.src=sig()+'?action=poll&room='+room+'&callback='+cb+'&t='+Date.now();
+ document.head.appendChild(s)})}
+function waitIce(){return new Promise(res=>{
+ if(pc.iceGatheringState=='complete')return res();
+ pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState=='complete')res()};
+ setTimeout(res,4000)})}
+async function media(){
+ stream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ $('local').srcObject=stream}
+function peer(){pc=new RTCPeerConnection(ICE);
+ stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+ pc.ontrack=e=>{$('remote').srcObject=e.streams[0]};
+ pc.onconnectionstatechange=()=>{
+  if(pc.connectionState=='connected')say('Connected — you are live!');
+  if(pc.connectionState=='failed')say('Connection failed. Try a new code.');}}
+function showCall(){$('setup').style.display='none';
+ $('controls').style.display='block';$('code').textContent=room}
+function beginPoll(){poll=setInterval(async()=>{
+ var s=await getState();if(!s||!pc)return;
+ if(s.status=='ended'){say('The other person hung up.');cleanup()}
+ if(role=='caller'&&s.answer&&!remoteSet){remoteSet=true;
+  await pc.setRemoteDescription({type:'answer',sdp:s.answer});
+  say('Friend joined — connecting...')}},1200)}
+function needSig(){if(okSig()){localStorage.neoncall_signal=sig();return true}
+ say('Paste your Apps Script /exec link first.');return false}
+async function startCall(){if(!needSig())return;
+ try{say('Asking for camera and mic...');await media();peer();
+ room='';var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ for(var i=0;i<6;i++)room+=c[Math.floor(Math.random()*c.length)];
+ role='caller';remoteSet=false;
+ await pc.setLocalDescription(await pc.createOffer());
+ say('Finding connection routes...');await waitIce();
+ await post({action:'create',room:room,name:'Caller',sdp:pc.localDescription.sdp});
+ showCall();say('Share this code or copy the invite link.');beginPoll();
+ }catch(e){say('Camera/mic was not allowed, or start failed.');cleanup()}}
+async function joinCall(){if(!needSig())return;
+ room=$('joinCode').value.trim().toUpperCase();
+ if(room.length!=6)return say('Codes are 6 characters.');
+ try{say('Looking up call...');var s=await getState();
+ if(!s||!s.offer)throw 0;
+ if(s.answer)return say('Someone already joined that call.');
+ say('Asking for camera and mic...');await media();peer();role='callee';
+ await pc.setRemoteDescription({type:'offer',sdp:s.offer});
+ await pc.setLocalDescription(await pc.createAnswer());
+ say('Finding connection routes...');await waitIce();
+ await post({action:'join',room:room,name:'Friend',sdp:pc.localDescription.sdp});
+ showCall();say('Joining — connecting...');beginPoll();
+ }catch(e){say('No call found, or camera/mic was not allowed.');cleanup()}}
+function copyInvite(){var link=location.origin+location.pathname+
+ '?room='+room+'&signal='+encodeURIComponent(sig());
+ navigator.clipboard.writeText(link).then(()=>say('Invite link copied!'),
+ ()=>prompt('Copy this invite link:',link))}
+function toggleMute(){var t=stream&&stream.getAudioTracks()[0];if(!t)return;
+ t.enabled=!t.enabled;$('muteBtn').textContent=t.enabled?'Mute':'Unmute'}
+function toggleCam(){var t=stream&&stream.getVideoTracks()[0];if(!t)return;
+ t.enabled=!t.enabled;$('camBtn').textContent=t.enabled?'Camera off':'Camera on'}
+function cleanup(){clearInterval(poll);
+ if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;
+ if(pc)pc.close();pc=null;$('remote').srcObject=null;$('local').srcObject=null;
+ $('setup').style.display='block';$('controls').style.display='none';
+ $('code').textContent='';room=''}
+function hangUp(){if(room&&okSig())post({action:'end',room:room});
+ cleanup();say('You hung up.')}
+var q=new URLSearchParams(location.search);
+$('signal').value=q.get('signal')||localStorage.neoncall_signal||'';
+if(q.get('signal'))localStorage.neoncall_signal=q.get('signal');
+if(q.get('room'))$('joinCode').value=q.get('room').toUpperCase();
+if(window.top!==window.self)say('Open this page in its own tab — embeds block camera/mic.');
+</script></body></html>
