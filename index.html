@@ -85,7 +85,7 @@ box-shadow:0 0 18px rgba(0,229,255,.55)}
 <button class="red" onclick="hangUp()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 15c5-5 11-5 16 0l-2 4h-4l-2-3M6 19H4l-1-4M18 19h2l1-4" transform="rotate(135 12 12)"/></svg>Hang up</button>
 </div><footer>Neon Call &middot; Private 1-to-1 video</footer></div></div>
 <script>
-var $=id=>document.getElementById(id),pc,stream,room='',role='',poll,remoteSet=false,seq=0;
+var $=id=>document.getElementById(id),pc,stream,room='',role='',poll,remoteSet=false,seq=0,presetRoom='';
 var ICE={iceServers:[
 {urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'},
 {urls:'turn:openrelay.metered.ca:80',username:'openrelayproject',credential:'openrelayproject'},
@@ -128,8 +128,8 @@ function needSig(){if(okSig()){localStorage.neoncall_signal=sig();return true}
  say('Paste your Apps Script /exec link first.');return false}
 async function startCall(){if(!needSig())return;
  try{say('Asking for camera and mic...');await media();peer();
- room='';var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
- for(var i=0;i<6;i++)room+=c[Math.floor(Math.random()*c.length)];
+ room=presetRoom||'';var c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+ while(room.length<6)room+=c[Math.floor(Math.random()*c.length)];
  role='caller';remoteSet=false;
  await pc.setLocalDescription(await pc.createOffer());
  say('Finding connection routes...');await waitIce();
@@ -167,6 +167,9 @@ function hangUp(){if(room&&okSig())post({action:'end',room:room});
 var q=new URLSearchParams(location.search);
 $('signal').value=q.get('signal')||localStorage.neoncall_signal||'';
 if(q.get('signal'))localStorage.neoncall_signal=q.get('signal');
-if(q.get('room'))$('joinCode').value=q.get('room').toUpperCase();
+if(q.get('room')){$('joinCode').value=q.get('room').toUpperCase();
+ presetRoom=q.get('room').toUpperCase()}
+if(q.get('autostart')&&okSig())startCall();
+else if(q.get('autojoin')&&okSig())joinCall();
 if(window.top!==window.self)say('Open this page in its own tab — embeds block camera/mic.');
 </script></body></html>
